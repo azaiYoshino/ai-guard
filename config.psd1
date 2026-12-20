@@ -1,44 +1,44 @@
 ﻿@{
-    # AiGuard 的设置。改完保存即可，守护进程会自动重新读，不用重启。
-    # 这台机器：RTX 5070 Ti 16 GB 显存，32 GB 内存。
+    # AiGuard の設定。保存すれば常駐プロセスが自動で読み直すので、再起動は不要。
+    # このマシン：RTX 5070 Ti（VRAM 16 GB）、メモリ 32 GB。
 
-    # ---- 显存
-    VramBlockPct        = 90     # 显存占用到 90%：不再放行新的大模型任务
-    VramResumePct       = 80     # 被拦下之后要降到 80% 以下才算恢复
-    DefaultNeedVramGB   = 5.0    # 排队任务没说自己要多少显存时，按 5 GB 算
+    # ---- VRAM
+    VramBlockPct        = 90     # VRAM 使用率が 90% に達したら、新しい大きなモデルのタスクは通さない
+    VramResumePct       = 80     # 止めたあとは 80% 未満まで下がってはじめて回復とみなす
+    DefaultNeedVramGB   = 5.0    # 待ち行列のタスクが必要な VRAM を指定していないときは 5 GB とみなす
 
-    # ---- 内存
-    RamBlockGB          = 3.0    # 可用内存低于 3 GB：不再放行新的后台任务
-    RamResumeGB         = 4.5    # 被拦下之后要回到 4.5 GB 以上才算恢复
-    CommitBlockGB       = 2.0    # 提交余量（内存 + 页面文件）低于 2 GB 也拦
+    # ---- メモリ
+    RamBlockGB          = 3.0    # 空きメモリが 3 GB 未満：新しいバックグラウンドタスクは通さない
+    RamResumeGB         = 4.5    # 止めたあとは 4.5 GB 以上に戻ってはじめて回復とみなす
+    CommitBlockGB       = 2.0    # コミットの余裕（メモリ＋ページファイル）が 2 GB 未満でも止める
 
-    # ---- 节奏
-    ResumeStableSamples = 3      # 连续 3 次采样都正常才放行排队任务
-    IntervalSec         = 5      # 转录中 / 有排队时：每 5 秒看一次
-    IdleIntervalSec     = 10     # 平时：每 10 秒看一次
+    # ---- 間隔
+    ResumeStableSamples = 3      # 3 回連続で正常なときだけ待ち行列のタスクを通す
+    IntervalSec         = 5      # 文字起こし中・待ちがあるとき：5 秒ごとに確認
+    IdleIntervalSec     = 10     # 普段：10 秒ごとに確認
 
-    # ---- 怎么知道「正在转录」
-    NaikenProgressUrl         = 'http://127.0.0.1:8765/api/progress'   # naiken 自己的进度页
-    NaikenAsrStagePattern     = '文字起こし'                            # 进度页里表示本机转录的阶段名
-    NaikenIdleUnloadSec       = 300                                    # 和 naiken config.toml 的 idle_unload_s 保持一致
+    # ---- 「文字起こし中」をどう判定するか
+    NaikenProgressUrl         = 'http://127.0.0.1:8765/api/progress'   # naiken の進捗ページ
+    NaikenAsrStagePattern     = '文字起こし'                            # 進捗ページでローカル文字起こしを表す段階名
+    NaikenIdleUnloadSec       = 300                                    # naiken の config.toml の idle_unload_s と同じ値にする
     TranscribeProcessNames    = @('python', 'pythonw')
-    TranscribeProcessPatterns = @('transcribe_rec\.py', 'Qwen3-ASR\\transcribe\.py')   # rec24 的转写、Qwen3-ASR 的测试脚本
+    TranscribeProcessPatterns = @('transcribe_rec\.py', 'Qwen3-ASR\\transcribe\.py')   # rec24 の文字起こし、Qwen3-ASR のテストスクリプト
 
     # ---- LM Studio
     LmsPath                        = '%USERPROFILE%\.lmstudio\bin\lms.exe'
     LmStudioUrl                    = 'http://127.0.0.1:1234'
-    UnloadIdleLmStudioOnTranscribe = $true   # 转录期间：卸载 LM Studio 里空闲的大模型
-    UnloadIdleLmStudioForQueue     = $true   # 排队任务只差显存时：同上
-    LmIdleGraceSec                 = 120     # 模型最后一次被使用后过 2 分钟才算空闲（正在聊天的不会被卸载）
-    LmMinUnloadGB                  = 1.0     # 小于 1 GB 的模型不去动
+    UnloadIdleLmStudioOnTranscribe = $true   # 文字起こし中：LM Studio のアイドルな大きいモデルをアンロード
+    UnloadIdleLmStudioForQueue     = $true   # 待ち行列のタスクが VRAM だけ足りないとき：同上
+    LmIdleGraceSec                 = 120     # 最後に使われてから 2 分たったモデルだけをアイドルとみなす（会話中のモデルはアンロードしない）
+    LmMinUnloadGB                  = 1.0     # 1 GB 未満のモデルには触らない
 
-    # ---- 游戏模式：大型游戏运行时，转录（naiken、rec24）和排队任务都等游戏结束
+    # ---- ゲームモード：大きなゲームの実行中は、文字起こし（naiken、rec24）と待ち行列のタスクがゲーム終了を待つ
     GameMode                 = $true
-    GameDirs                 = @()           # 额外的游戏目录。Steam 的库、Epic、各盘的 XboxGames 会自动找到，不用写
-    GameProcessNames         = @()           # 装在别处的游戏：写进程名（不带 .exe），例如 @('GenshinImpact')
-    GameIgnoreNames          = @('wallpaper32', 'wallpaper64', 'webwallpaper32', 'ui32', 'steamwebhelper', 'VTube Studio', 'DSX')   # 在游戏目录里但不算游戏
-    GameMinVramGB            = 1.0           # 游戏目录里的程序占显存 1 GB 以上才算大型游戏（小游戏不触发）
-    GameEndGraceSec          = 30            # 游戏关掉 30 秒后才算结束
-    GameIntervalSec          = 15            # 游戏期间每 15 秒看一次
-    UnloadIdleLmStudioOnGame = $true         # 游戏期间：卸载 LM Studio 里空闲的大模型
+    GameDirs                 = @()           # 追加のゲームフォルダ。Steam ライブラリ、Epic、各ドライブの XboxGames は自動で見つかるので書かなくてよい
+    GameProcessNames         = @()           # ほかの場所にあるゲーム：プロセス名を書く（.exe なし）。例：@('GenshinImpact')
+    GameIgnoreNames          = @('wallpaper32', 'wallpaper64', 'webwallpaper32', 'ui32', 'steamwebhelper', 'VTube Studio', 'DSX')   # ゲームフォルダ内にあるがゲームとして扱わないもの
+    GameMinVramGB            = 1.0           # ゲームフォルダ内のプログラムが VRAM を 1 GB 以上使ったときだけ大きなゲームとみなす（小さいゲームでは反応しない）
+    GameEndGraceSec          = 30            # ゲームを閉じて 30 秒たったら終了とみなす
+    GameIntervalSec          = 15            # ゲーム中は 15 秒ごとに確認
+    UnloadIdleLmStudioOnGame = $true         # ゲーム中：LM Studio のアイドルな大きいモデルをアンロード
 }
